@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin Dashboard - Gym Management System</title>
+<link rel="stylesheet" href="admin-style.css" />
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f7f8fa;
+  margin: 0;
+  padding: 0;
+}
+.dashboard-container {
+  max-width: 350px;
+  margin: 80px auto;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  padding: 38px 24px;
+}
+.dashboard-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+}
+.dashboard-buttons button {
+  padding: 16px;
+  font-size: 1rem;
+  background: #007bff;
+  color: #fff;
+  border: none;
+  border-radius: 4px; 
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.dashboard-buttons button:hover {
+  background: #0056b3;
+}
+#logoutBtn {
+  background: #e74c3c;
+  color: #fff;
+  border: none;
+  padding: 11px;
+  border-radius: 3px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 10px;
+}
+</style>
+</head>
+<body>
+<div class="dashboard-container">
+  <div class="dashboard-buttons">
+    <button onclick="goto('add-members.html')">Add Members</button>
+    <button onclick="goto('view-members.html')">View Members</button>
+    <button onclick="goto('bills.html')">Bills</button>
+    <button onclick="goto('notifications.html')">Notifications</button>
+    <button onclick="goto('diet-details.html')">Diet Details</button>
+    <button onclick="goto('supplement-store.html')">Supplement Store</button>
+    <button id="logoutBtn" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+firebase.initializeApp({
+  // Your Firebase config here
+  apiKey: "AIzaSyCGmETwPXIoxzfHhd35PJ43lqUZu4ibJA4",
+  authDomain: "gym-management-system-6cd64.firebaseapp.com",
+  projectId: "gym-management-system-6cd64",
+  storageBucket: "gym-management-system-6cd64.appspot.com",
+  messagingSenderId: "389502036649",
+  appId: "1:389502036649:web:26d52700d83531e479d7b8",
+});
+firebase.auth().onAuthStateChanged(async user => {
+  if (!user) window.location.href = 'login.html';
+  else {
+    const db = firebase.firestore();
+    const doc = await db.collection('users').doc(user.uid).get();
+    if (!doc.exists || doc.data().role !== 'admin') {
+      firebase.auth().signOut();
+      window.location.href = 'login.html';
+    }
+  }
+});
+function goto(page) {
+  window.location.href = page;
+}
+function logout() {
+  firebase.auth().signOut().then(() => window.location.href = 'login.html');
+}
+</script>
+</body>
+</html>

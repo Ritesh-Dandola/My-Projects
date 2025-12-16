@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>View Supplements - Gym Management System</title>
+<style>
+body {font-family: Arial, sans-serif; background: #f7f8fa; margin: 0; padding: 20px;}
+.container {max-width: 600px; margin: 50px auto; background: #fff; padding: 24px;
+  border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);}
+h2 {text-align: center; margin-bottom: 20px;}
+.supp-item {
+  background: #eaf5ff; border-radius: 7px; padding: 16px 18px; margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.supp-info {flex: 1;}
+.supp-name {font-weight: bold; font-size: 1.12em; color: #265bb5;}
+.supp-desc {font-size: .96em; color: #4d5260;}
+.supp-meta {margin-top: 5px; color: #15592d;}
+button.buy-btn {
+  background: #22bb33; color: #fff; border: none; padding: 10px 22px; border-radius: 5px;
+  font-size: 1em; cursor: pointer; margin-left: 15px;
+}
+button.buy-btn:disabled, button[disabled] {background: #aaa;}
+#message {text-align: center;margin-bottom: 8px;font-weight: bold;}
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Available Supplements</h2>
+  <div id="message"></div>
+  <div id="supplementList"><p>Loading...</p></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyCGmETwPXIoxzfHhd35PJ43lqUZu4ibJA4",
+  authDomain: "gym-management-system-6cd64.firebaseapp.com",
+  projectId: "gym-management-system-6cd64",
+});
+const db = firebase.firestore();
+const supplementList = document.getElementById('supplementList');
+const messageDiv = document.getElementById('message');
+let buying = false;
+
+function showMessage(msg, color){
+  messageDiv.textContent = msg;
+  messageDiv.style.color = color;
+}
+
+function renderSupplements(supps) {
+  if(supps.length === 0) {
+    supplementList.innerHTML = '<p>No supplements available.</p>';
+    return;
+  }
+  supplementList.innerHTML = '';
+  supps.forEach(s => {
+    const suppDiv = document.createElement('div');
+    suppDiv.className = 'supp-item';
+    suppDiv.innerHTML = `
+      <div class="supp-info">
+        <div class="supp-name">${s.name}</div>
+        <div class="supp-meta">₹${s.price} &bull; In stock: ${s.stock}</div>
+        <div class="supp-desc">${s.desc || ''}</div>
+      </div>
+      <button class="buy-btn" 
+        ${s.stock < 1 ? "disabled" : ""} 
+        onclick="buyNow('${s.id}', '${s.name}', ${s.price}, ${s.stock})"
+      >Buy</button>
+    `;
+    supplementList.appendChild(suppDiv);
+  });
+}
+
+// Load supplements
+function loadSupplements() {
+  db.collection('supplements').orderBy('date','desc').onSnapshot(snapshot => {
+    let supps = [];
+    snapshot.forEach(doc => {
+      supps.push({...doc.data(), id: doc.id});
+    });
+    renderSupplements(supps);
+  }, err => {
+    showMessage("Failed to load supplements: " + err.message, "red");
+  });
+}
+loadSupplements();
+
+window.buyNow = async function(id, name, price, stock) {
+  if (buying) return;
+  // Simple email input for member identification (could use session/user in real use)
+  let email = prompt(`Enter your email to buy "${name}":`);
+  if(!email) return;
+  email = email.trim().toLowerCase();
+  if(!email.match(/^[^@]+@[^@]+\.[^@]+$/)){
+    showMessage("Enter a valid email.", "red");
+    return;
+  }
+  buying = true;
+  try {
+    // Reduce stock atomically
+    const suppRef = db.collection('supplements').doc(id);
+    await db.runTransaction(async (txn) => {
+      const suppDoc = await txn.get(suppRef);
+      if(!suppDoc.exists) throw Error("No supplement found!");
+      if(suppDoc.data().stock < 1) throw Error("Out of stock!");
+      txn.update(suppRef, {stock: suppDoc.data().stock - 1});
+    });
+    // Log order
+    await db.collection('supplement_orders').add({
+      supplementId: id,
+      supplementName: name,
+      buyerEmail: email,
+      price,
+      date: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showMessage("Purchase successful! Please collect from the counter.", "green");
+  } catch(err){
+    showMessage("Purchase failed: " + err.message, "red");
+  }
+  buying = false;
+}
+</script>
+</body>
+</html>

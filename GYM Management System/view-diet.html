@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>View Diet Plan - Gym Management System</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f7f8fa;
+  margin: 0; padding: 20px;
+}
+.container {
+  max-width: 500px;
+  margin: 50px auto;
+  padding: 24px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+}
+h2 {
+  text-align: center;
+  margin-bottom: 22px;
+}
+.diet-box {
+  background: #e5fde2;
+  border-radius: 7px;
+  padding: 18px;
+  font-size: 1.08em;
+  margin-bottom: 10px;
+}
+.diet-date {
+  color: #444;
+  font-size: 0.97em;
+  margin-bottom: 12px;
+  text-align: right;
+}
+#error, #success {
+  text-align: center;
+  margin-bottom: 16px;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Your Diet Plan</h2>
+  <form id="dietLookupForm">
+    <label for="email">Enter Your Email</label>
+    <input type="email" id="email" name="email" placeholder="Enter your registered email" required />
+    <button type="submit">Show Diet Plan</button>
+  </form>
+  <div id="success"></div>
+  <div id="error"></div>
+  <div id="dietDisplay"></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyCGmETwPXIoxzfHhd35PJ43lqUZu4ibJA4",
+  authDomain: "gym-management-system-6cd64.firebaseapp.com",
+  projectId: "gym-management-system-6cd64",
+});
+const db = firebase.firestore();
+
+document.getElementById('dietLookupForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  document.getElementById('success').textContent = "";
+  document.getElementById('error').textContent = "";
+  document.getElementById('dietDisplay').innerHTML = "";
+
+  const email = document.getElementById('email').value.trim().toLowerCase();
+
+  if(!email){
+    document.getElementById('error').textContent = 'Please enter your email.';
+    return;
+  }
+
+  try {
+    const doc = await db.collection('diets').doc(email).get();
+    if(!doc.exists){
+      document.getElementById('error').textContent = "No diet plan assigned to this email.";
+      return;
+    }
+    const data = doc.data();
+    let dateStr = data.date ? data.date.toDate().toLocaleString() : '';
+    document.getElementById('success').textContent = "Diet plan found!";
+    document.getElementById('dietDisplay').innerHTML = `
+      <div class="diet-box">${data.diet}</div>
+      <div class="diet-date">Assigned on: ${dateStr}</div>
+    `;
+  } catch(err){
+    document.getElementById('error').textContent = "Error: " + err.message;
+  }
+});
+</script>
+</body>
+</html>

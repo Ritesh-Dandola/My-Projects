@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Assign Diet Plan - Gym Management System</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f7f8fa;
+  margin: 0; padding: 20px;
+}
+.container {
+  max-width: 400px;
+  margin: 50px auto;
+  background: #fff;
+  padding: 24px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+h2 {
+  text-align: center;
+  margin-bottom: 20px;
+}
+form label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: bold;
+}
+form input, form textarea {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 18px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-sizing: border-box;
+  font-size: 1rem;
+}
+form button {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 5px;
+  font-size: 1rem;
+  cursor: pointer;
+  width: 100%;
+}
+form button:hover {
+  background-color: #0056b3;
+}
+#message {
+  margin-top: 15px;
+  text-align: center;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Assign Diet Plan</h2>
+  <form id="dietForm">
+    <label for="email">Member Email</label>
+    <input type="email" id="email" name="email" placeholder="Enter member's email" required />
+
+    <label for="diet">Diet Plan</label>
+    <textarea id="diet" name="diet" rows="5" placeholder="Enter diet details" required></textarea>
+
+    <button type="submit">Assign Diet</button>
+  </form>
+  <div id="message"></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyCGmETwPXIoxzfHhd35PJ43lqUZu4ibJA4",
+  authDomain: "gym-management-system-6cd64.firebaseapp.com",
+  projectId: "gym-management-system-6cd64",
+});
+const db = firebase.firestore();
+
+let memberEmails = new Set();
+
+// Preload member emails from Firestore on page load
+db.collection('members').get().then(snapshot => {
+  snapshot.forEach(doc => {
+    const data = doc.data();
+    if(data.email) {
+      memberEmails.add(data.email.toLowerCase());
+    }
+  });
+}).catch(error => {
+  showMessage('Failed to load member emails: ' + error.message, 'red');
+});
+
+document.getElementById('dietForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim().toLowerCase();
+  const diet = document.getElementById('diet').value.trim();
+
+  if(!email || !diet) {
+    showMessage('Please enter valid email and diet plan.', 'red');
+    return;
+  }
+  if(!memberEmails.has(email)) {
+    showMessage('No member found with this email.', 'red');
+    return;
+  }
+
+  try {
+    await db.collection('diets').doc(email).set({
+      email,
+      diet,
+      date: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showMessage('Diet plan assigned successfully.', 'green');
+    this.reset();
+  } catch(err){
+    showMessage('Error: ' + err.message, 'red');
+  }
+});
+function showMessage(msg, color){
+  const messageDiv = document.getElementById('message');
+  messageDiv.textContent = msg;
+  messageDiv.style.color = color;
+}
+</script>
+</body>
+</html>
